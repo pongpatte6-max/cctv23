@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ไล่กล้อง</title>
+    <style>
+        body { font-family: sans-serif; padding: 10px; background-color: #f8f9fa; }
+        .container { max-width: 400px; margin: auto; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .upload-section { text-align: center; margin-bottom: 10px; }
+        .result-box { background: #d4edda; color: #155724; padding: 10px; border-radius: 5px; margin-bottom: 10px; font-weight: bold; display: none; text-align: center; }
+        .input-row { display: flex; align-items: center; margin-bottom: 8px; }
+        label { font-size: 13px; font-weight: bold; width: 80px; }
+        input { flex: 1; padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
+        .sec-input { width: 50px; margin-left: 5px; text-align: center; }
+        button { padding: 10px; background: #007bff; color: white; border: none; border-radius: 4px; width: 100%; font-weight: bold; }
+        #preview { max-width: 100%; margin-top: 5px; display: none; border: 1px solid #ddd; }
+        .highlight-blue { background: #cce5ff; color: #004085; padding: 10px; border-radius: 5px; margin-top: 10px; display: none; font-weight: bold; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3 style="margin-top:0; text-align:center;">🔎 ไล่กล้อง</h3>
+    
+    <div class="upload-section">
+        <input type="file" id="imageInput" accept="image/*" onchange="previewImage(event)">
+        <img id="preview" alt="ภาพหลักฐาน">
+        <div id="diffResult" class="result-box"></div>
+    </div>
+
+    <div class="input-row"><label>เวลาที่กล้อง</label><input type="datetime-local" id="camTime"><input type="number" id="camSec" class="sec-input" placeholder="วินาที"></div>
+    <div class="input-row"><label>เวลาจริง</label><input type="datetime-local" id="realTime"><input type="number" id="realSec" class="sec-input" placeholder="วินาที"></div>
+    <div class="input-row"><label>เป้าหมาย</label><input type="datetime-local" id="targetTime"><input type="number" id="targetSec" class="sec-input" placeholder="วินาที"></div>
+    
+    <button onclick="calculate()">คำนวณ</button>
+    <div id="playbackResult" class="highlight-blue"></div>
+</div>
+
+<script>
+    function previewImage(event) {
+        const reader = new FileReader();
+        reader.onload = function(){
+            document.getElementById('preview').src = reader.result;
+            document.getElementById('preview').style.display = 'block';
+        };
+        reader.readAsDataURL(event.target.files[0]);
+    }
+
+    function calculate() {
+        // ดึงค่าจากช่องวันที่และบวกวินาทีเข้าไป
+        let cam = new Date(document.getElementById('camTime').value);
+        cam.setSeconds(parseInt(document.getElementById('camSec').value) || 0);
+        
+        let real = new Date(document.getElementById('realTime').value);
+        real.setSeconds(parseInt(document.getElementById('realSec').value) || 0);
+        
+        let target = new Date(document.getElementById('targetTime').value);
+        target.setSeconds(parseInt(document.getElementById('targetSec').value) || 0);
+
+        if(isNaN(cam) || isNaN(real) || isNaN(target)) return alert("กรุณากรอกวันที่/เวลาให้ครบครับ");
+
+        let diffMs = cam - real;
+        let absDiff = Math.abs(diffMs);
+        let days = Math.floor(absDiff / 86400000);
+        let hours = Math.floor((absDiff % 86400000) / 3600000);
+        let mins = Math.floor((absDiff % 3600000) / 60000);
+        let secs = Math.floor((absDiff % 60000) / 1000);
+
+        document.getElementById('diffResult').style.display = 'block';
+        document.getElementById('diffResult').innerHTML = `${diffMs >= 0 ? "กล้องเร็วกว่า" : "กล้องช้ากว่า"}: ${days}วัน ${hours}ชม. ${mins}นาที ${secs}วินาที`;
+
+        let playback = new Date(target.getTime() - diffMs);
+        document.getElementById('playbackResult').style.display = 'block';
+        document.getElementById('playbackResult').innerHTML = "เวลาที่ต้องดู:<br>" + playback.toLocaleString('th-TH');
+    }
+</script>
+</body>
+</html>
